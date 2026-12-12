@@ -1,0 +1,5 @@
+method,group,picked,needy,TPR
+Province average,Poor provinces,57,72,0.792
+Province average,Middle + better-off provinces,0,31,0.0
+Satellite estimate,Poor provinces,54,72,0.75
+Satellite estimate,Middle + better-off provinces,8,31,0.258

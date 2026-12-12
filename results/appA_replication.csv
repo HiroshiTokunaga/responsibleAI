@@ -1,0 +1,3 @@
+comparison,paper_R2,ours_R2
+Within country,0.61,0.607
+Within province,0.53,0.532

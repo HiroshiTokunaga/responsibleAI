@@ -1,51 +1,75 @@
+# Auditing Satellite-Based HDI Estimates for Aid Targeting in Indonesia
+
+CSCI 382 Responsible AI/ML, Fall 2026, Williams College.
+
 ## Research question
 
-When satellite-based HDI estimates are used to target aid to Indonesia’s poorest districts, how often are poor districts inside better-off provinces missed compared with poor districts inside poor provinces? Can group-specific thresholds reduce the gap?
+When satellite-based HDI estimates are used to target aid to Indonesia's poorest
+districts, are poor districts inside better-off provinces missed more often than
+poor districts inside poor provinces? And can separate cutoffs for each group
+of provinces close the gap?
 
 ## How this differs from the original paper
 
-Sherman et al. (2026, *Nature Communications*) estimate HDI for districts worldwide from satellite imagery. Their Indonesia validation asks
-how closely the estimates match official values, and they have an R² of 0.61 within the
-country and 0.53 within provinces.
+Sherman et al. (2026, *Nature Communications*) estimate HDI for districts
+worldwide from satellite imagery. Their Indonesia check asks how closely the
+estimates match official values (R² of 0.61 within the country and 0.53 within
+provinces). We ask a different question: if a government acted on these
+estimates, which truly poor districts would be left out, and are the misses
+concentrated in a particular kind of place?
 
-What we want to ask is if a government acts on these estimates, which
-truly poor districts are left out, and are the misses concentrated in a
-particular kind of place?
+## What we do
 
-## Approach
+- **Needy** = a district in the bottom 20% of official HDI (103 of 513 districts).
+- **Targeting** = sort districts by a score and give aid to the 103 lowest.
+  We compare two scores: the satellite estimate, and the province average
+  (every district gets its province's HDI, which is what a government without
+  district data would know).
+- **Fairness rule** = equal opportunity: a needy district should have the same
+  chance of being picked whatever province it is in, so the true positive rate
+  (TPR) should be equal across province groups.
+- **Province groups** = the 29 provinces ranked by HDI and split into thirds;
+  the bottom third is "poor", the other two are combined.
 
-1. **Replicate** the paper's Indonesia numbers from public data.
-2. **Simulate targeting.** "Needy" = bottom 20% of districts by official HDI.
-   "Flagged" = bottom 20% by a our method's score. Compare two scores:
-   - the satellite estimate for each district, and
-   - the province average
-3. **Locate the misses** by splitting provinces into thirds by HDI.
-4. *(Next)* **ROC curves per group**: keep "needy" fixed and vary the cutoff
-   on the score (equivalently, the size of the aid budget). Then test
-   separate cutoffs per group (Hardt, Price & Srebro 2016).
+## Experiments
+
+| | Question | Script | Figure |
+|---|---|---|---|
+| 1 | Does the satellite pick needy districts better than the province average, at any budget? | `exp_01_roc.py` | `fig1_roc.png` |
+| 2 | Are needy districts picked equally in poor and better-off provinces? | `exp_02_group_tpr.py` | `fig2_tpr_by_group.png` |
+| 3 | Does the gap line up with province wealth or with inequality inside provinces? | `exp_03_wealth_vs_inequality.py` | `fig3_wealth_vs_inequality.png` |
+| 4 | Can separate cutoffs per province group reach equal TPR, and at what cost? | `exp_04_group_cutoffs.py` | `fig4_group_cutoffs.png` |
+| Appendix | Replication, who counts as needy, baselines, other budgets | `exp_05_appendix.py` | `appA`, `appB`, `appC` |
+
+## Main results
+
+- The satellite ranks districts better than the province average overall
+  (area under the ROC curve 0.87 vs. 0.78), but at a 20% budget the gain is
+  small: 60% vs. 55% of needy districts picked.
+- The satellite picks 75% of needy districts in poor provinces but only 26%
+  (8 of 31) in middle and better-off provinces. The gap holds at 10% and 30%
+  budgets and under other ways of grouping provinces.
+- The gap lines up mainly with how well-off the province is, more than with
+  inequality inside it, though Papua drives much of the pattern.
+- Separate cutoffs can make both groups' TPR equal (about 46%), but overall TPR
+  falls from 60% to 47%. Keeping poor provinces at 75% instead would take a
+  budget of 195 districts instead of 103.
 
 ## Data
 
 Both files come from the authors' public repository
 ([Global-Policy-Lab/hdi_downscaling_mosaiks](https://github.com/Global-Policy-Lab/hdi_downscaling_mosaiks),
-MIT license, commit `cea8990`) and are copied into `data/raw/`.
+MIT license) and are saved in `data/raw/`:
 
-| File | What it is | Source path in their repo |
-|---|---|---|
-| `hdi_preds_at_adm2.csv` | Satellite HDI estimates for every district worldwide (2019) | `data/preds/hdi_preds_at_adm2.csv` |
-| `2019_hdi_by_gender_indonesia.xlsx` | Official 2019 district HDI from BPS (Statistics Indonesia), by sex | `data/raw/indonesia_hdi/2019_hdi_by_gender_indonesia.xlsx` |
+- `hdi_preds_at_adm2.csv`: satellite HDI estimates for every district worldwide (2019)
+- `2019_hdi_by_gender_indonesia.xlsx`: official 2019 district HDI from BPS, by sex
 
-`data/load_indonesia.py` joins them into one table of 513 districts. Cleaning
-steps, all documented in that file:
-- District HDI = average of male and female HDI (as in the authors' notebook).
-- Papua districts listed twice in the BPS file; the blank duplicates are dropped.
-- 8 district names spelled differently between the files are fixed by hand.
-- 4 prediction polygons that are lakes or forests, and 1 district with no
-  prediction, are dropped.
-
-The province average comes from the prediction file (`adm1_HDI_Smits`). It is
-the survey-based province HDI from the Global Data Lab that the model was
-trained on, which groups Indonesia into 29 provinces.
+`data/load_indonesia.py` joins them into one table of 513 districts. It averages
+male and female HDI, drops blank duplicate rows for Papua, fixes 8 district
+names spelled differently in the two files, and drops 4 polygons that are lakes
+or forests. Note: the authors' file places the 7 Kepulauan Riau districts in
+the Papua province; removing them changes our results by less than one
+percentage point, so we use the data as published.
 
 ## How to run
 
@@ -55,50 +79,35 @@ conda activate hdi-audit
 python exp_runner.py
 ```
 
-Tables are saved to `results/`.
+This builds the district table, runs every experiment in the order of the
+paper, and saves tables to `results/` and figures to `results/figures/`.
+Each experiment can also be run on its own, e.g. `python exp_02_group_tpr.py`.
 
 ## Repository layout
 
 ```
-data/load_indonesia.py        join and clean the two source files
-src/utils/io.py               paths, loading, saving
-src/hdi_audit/targeting.py    bottom-k targeting rule, province tiers
-src/metrics/confusion.py      2x2 tables, TPR / FPR / PPV
-src/metrics/validation.py     within-country and within-province fit
-exp_01_replication.py         Experiment 1
-exp_02_confusion.py           Experiment 2
-exp_03_province_groups.py     Experiment 3
-exp_runner.py                 runs all experiments
+README.md
+env.yaml                          conda environment
+data/
+  load_indonesia.py               joins and cleans the two source files
+  raw/                            source data (MIT license)
+src/
+  utils/io.py                     paths, loading, saving tables
+  hdi_audit/targeting.py          needy labels, targeting rule, province groups, group cutoffs
+  metrics/confusion.py            confusion counts, TPR and FPR
+  metrics/validation.py           R² checks from the original paper
+  metrics/plots.py                shared figure style
+exp_runner.py                     runs all experiments
+exp_01_roc.py                     Experiment 1
+exp_02_group_tpr.py               Experiment 2
+exp_03_wealth_vs_inequality.py    Experiment 3
+exp_04_group_cutoffs.py           Experiment 4
+exp_05_appendix.py                Appendix checks and figures
+results/                          output tables and figures
 ```
-
-## Preliminary results
-
-**1. Replication.** The public data reproduces the paper's Indonesia numbers.
-
-**2. Targeting 2×2 tables** :
-
-| | Satellite | Province average |
-|---|---|---|
-| Needy and flagged (TP) | 62 | 57 |
-| Not needy but flagged (FP) | 41 | 46 |
-| Needy but missed (FN) | 41 | 46 |
-| TPR | 0.60 | 0.55 |
-| FPR | 0.10 | 0.11 |
-
-**3. misses** :
-
-| Province tiers | Needy | Satellite | Province average |
-|---|---|---|---|
-| Poor (10 provinces) | 72 | 54 | 57 |
-| Middle (10) | 20 | 5 | 0 |
-| Better-off (9) | 11 | 3 | 0 |
-
-The province average catches none of the 31 needy districts in middle or
-better-off provinces. The satellite catches 8. 
-
 
 ## Reference
 
-Sherman, L., Proctor, J., Druckenmiller, H., Tapia, H., & Hsiang, S. (2026).
-Global high-resolution estimates of the UN Human Development Index using
-satellite imagery and machine learning. *Nature Communications*, 17, 1315.
+Sherman, L., Proctor, J., Druckenmiller, H., Tapia, H., and Hsiang, S. (2026).
+Global high-resolution estimates of the United Nations Human Development Index
+using satellite imagery and machine learning. *Nature Communications*, 17.

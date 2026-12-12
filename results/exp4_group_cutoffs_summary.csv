@@ -1,0 +1,3 @@
+rule,budget,TPR_poor,TPR_rest,TPR_all,wasted_picks
+Same cutoff for everyone,103,0.75,0.258,0.602,41.0
+"Separate cutoffs, same budget",103,0.472,0.452,0.466,55.0

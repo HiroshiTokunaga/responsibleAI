@@ -1,0 +1,3 @@
+method,AUC,TPR_20pct,FPR_20pct
+Province average,0.785,0.553,0.112
+Satellite estimate,0.866,0.602,0.1
