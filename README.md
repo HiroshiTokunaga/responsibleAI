@@ -7,15 +7,6 @@ districts, are poor districts inside better-off provinces missed more often than
 poor districts inside poor provinces? And can separate cutoffs for each group
 of provinces close the gap?
 
-## How this differs from the original paper
-
-Sherman et al. (2026, *Nature Communications*) estimate HDI for districts
-worldwide from satellite imagery. Their Indonesia check asks how closely the
-estimates match official values (R² of 0.61 within the country and 0.53 within
-provinces). We ask a different question: if a government acted on these
-estimates, which truly poor districts would be left out, and are the misses
-concentrated in a particular kind of place?
-
 ## What we do
 
 - **Needy** = a district in the bottom 20% of official HDI (103 of 513 districts).
