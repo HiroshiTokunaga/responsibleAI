@@ -1,7 +1,5 @@
 # Auditing Satellite-Based HDI Estimates for Aid Targeting in Indonesia
 
-CSCI 382 Responsible AI/ML, Fall 2026, Williams College.
-
 ## Research question
 
 When satellite-based HDI estimates are used to target aid to Indonesia's poorest
